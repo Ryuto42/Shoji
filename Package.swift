@@ -7,9 +7,9 @@ import PackageDescription
 // 隣に各リポジトリがあればそれを使い（開発時）、なければ公開済みのバージョンを GitHub から取得する
 // 公開版のバージョンは scripts/update.sh が書き換える
 let releases = [
-    "GlassDock": "1.1.0",
-    "ShelfTabs": "0.2.0",
-    "MissionView": "0.1.0",
+    "GlassDock": "1.1.1",
+    "ShelfTabs": "0.2.1",
+    "MissionView": "0.2.0",
 ]
 
 func feature(_ name: String) -> Package.Dependency {
@@ -30,9 +30,12 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.0"),
     ],
     targets: [
+        .target(name: "ShojiSupport"),
+        .testTarget(name: "ShojiTests", dependencies: ["ShojiSupport"]),
         .executableTarget(
             name: "Shoji",
             dependencies: [
+                "ShojiSupport",
                 .product(name: "GlassDockKit", package: "GlassDock"),
                 .product(name: "ShelfTabsKit", package: "ShelfTabs"),
                 .product(name: "MissionViewKit", package: "MissionView"),

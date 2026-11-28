@@ -15,6 +15,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: Shoji
           persist-credentials: false
+      # Package.swift は隣のフォルダを優先する。公開前の変更にまたがるコミットも main どうしで確かめる
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ryuto42/GlassDock
+          path: GlassDock
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ryuto42/ShelfTabs
+          path: ShelfTabs
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ryuto42/MissionView
+          path: MissionView
+          persist-credentials: false
+      - name: Test
+        working-directory: Shoji
+        run: swift test
       - name: Build
+        working-directory: Shoji
         run: swift build -c release --arch arm64 --arch x86_64
