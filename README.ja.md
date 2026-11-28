@@ -1,10 +1,32 @@
 # Shoji
 
-[English](README.md)
+> [English](README.md)
 
-[GlassDock](https://github.com/Ryuto42/GlassDock)・[ShelfTabs](https://github.com/Ryuto42/ShelfTabs)・[MissionView](https://github.com/Ryuto42/MissionView) を 1 つにまとめた、macOS 26 以降のメニューバー常駐アプリです。Liquid Glass の Dock、どのアプリでも使えるタブと Windows のような分割表示、Mission Control の代わりのウィンドウ一覧をまとめて使えます。
+<p align="center">
+  <img src="docs/images/og.png" alt="Shoji のアイコンと、GlassDock・ShelfTabs・MissionView をまとめたアプリであることの紹介" width="880">
+</p>
 
 ![分割表示の組を選んでいるウィンドウ一覧](docs/images/overview.jpg)
+
+Shoji は、[GlassDock](https://github.com/Ryuto42/GlassDock)・[ShelfTabs](https://github.com/Ryuto42/ShelfTabs)・[MissionView](https://github.com/Ryuto42/MissionView) を 1 つにまとめた、macOS 26 以降のメニューバー常駐アプリです。Liquid Glass の Dock、どのアプリでも使えるタブと Windows のような分割表示、Mission Control の代わりのウィンドウ一覧をまとめて使えます。
+
+3 つを束ねるだけでなく、組み合わせて初めてできることを加えています。ウィンドウを片側にスナップして反対側のウィンドウを選ぶと、その組はウィンドウ一覧でも Dock でもひとまとまりに扱われます。
+
+| 分割表示 | 一緒にリサイズ | ウィンドウ一覧 |
+|:---:|:---:|:---:|
+| <img src="docs/images/split.gif" alt="ウィンドウをスナップし、空いた側を一覧から埋める" width="280"> | <img src="docs/images/divider.gif" alt="スナップした 2 枚の境目をドラッグする" width="280"> | <img src="docs/images/mc.gif" alt="ウィンドウ一覧を開く" width="280"> |
+
+## 特徴
+
+- ウィンドウを左右の端にスナップすると、反対側に入れるウィンドウを選べる（Windows のスナップアシストのように）
+- スナップした 2 枚の境目をドラッグすると両方が一緒に変わり、組は一覧と Dock でも 1 つのまとまりのまま
+- Mission Control と同じ指の本数で上へスワイプすると、すべてのウィンドウとデスクトップを分割の組ごと一覧できる
+- ウィンドウを別のウィンドウの左上へドラッグするだけで、どのアプリでもタブにまとまる
+- 25 種類のウィジェットとライブプレビューを備えた Liquid Glass の Dock。分割の組は 1 枚のカードで表示
+
+各機能は単体アプリとしても使えます。Shoji にすると、メニューバーのアイコンと設定画面が 1 つになり、最小化した順・サムネイル・本物のウィンドウとポップアップの区別を Dock と一覧で共有します。
+
+Shoji が異常終了したときは自動で起動し直し、続けて落ちるときは安全モードで起動して、標準の Dock とタブの裏に隠したウィンドウを元に戻します。単体アプリが動いているあいだは、Shoji の同じ機能を止めて取り合いを避けます。
 
 ## 入っている機能
 
@@ -12,7 +34,7 @@
 |---|---|---|
 | Dock | 25 種類のウィジェット、ウィンドウのライブプレビュー、Option+Tab の切り替えを備えた Liquid Glass の Dock | [GlassDock](https://github.com/Ryuto42/GlassDock) |
 | タブとスナップ | どのアプリのウィンドウもタブにまとめ、画面の端や角にスナップ | [ShelfTabs](https://github.com/Ryuto42/ShelfTabs) |
-| ウィンドウ一覧 | すべてのウィンドウとデスクトップを一覧で表示。4本指のスワイプか Option+Tab で開く | [MissionView](https://github.com/Ryuto42/MissionView) |
+| ウィンドウ一覧 | すべてのウィンドウとデスクトップを一覧で表示。Mission Control と同じ指の本数のスワイプか Option+Tab で開く | [MissionView](https://github.com/Ryuto42/MissionView) |
 
 各機能は単体アプリとしても使えます。Shoji にすると、メニューバーのアイコンと設定画面が 1 つになり、次のように機能どうしが連携します。
 
@@ -30,7 +52,7 @@
 
 ### ウィンドウとデスクトップの一覧
 
-4本指で上へスワイプすると、すべてのウィンドウをアプリごとに並べ、分割表示の組はまとめて表示します。カードに乗せると閉じる・最小化・分割を外すボタンが出ます。カードを別のカードの左右半分に重ねると分割表示に、上部のデスクトップへドラッグするとそのデスクトップへ移せます。ウィンドウを画面の上端で止めると、そのウィンドウを持ったまま一覧が開きます。
+Mission Control と同じ指の本数で上へスワイプすると、すべてのウィンドウをアプリごとに並べ、分割表示の組はまとめて表示します。カードに乗せると閉じる・最小化・分割を外すボタンが出ます。カードを別のカードの左右半分に重ねると分割表示に、上部のデスクトップへドラッグするとそのデスクトップへ移せます。ウィンドウを画面の上端で止めると、そのウィンドウを持ったまま一覧が開きます。
 
 ![ウィンドウ一覧を開く](docs/images/mc.gif)
 
@@ -46,7 +68,7 @@ Dock のライブプレビューでも分割表示の組は 1 枚のカードに
 
 ![2 枚のウィンドウをタブにまとめる](docs/images/tabs.gif)
 
-ほかにも、最小化した順（新しいものが左）・サムネイル・本物のウィンドウとポップアップの区別を Dock と一覧で共有します。4本指で下へスワイプすると、使っているウィンドウを分割表示の相方ごと最小化します。
+ほかにも、最小化した順（新しいものが左）・サムネイル・本物のウィンドウとポップアップの区別を Dock と一覧で共有します。Mission Control と同じ指の本数で下へスワイプすると、使っているウィンドウを分割表示の相方ごと最小化します。
 
 ## インストール
 
@@ -87,7 +109,7 @@ Dock のウィンドウ切り替えとウィンドウ一覧はどちらも Optio
 
 分析や利用状況の送信は一切行いません。通信するのは、Sparkle のアップデート確認（GitHub）、天気ウィジェットの [Open-Meteo](https://open-meteo.com) と Apple の地図検索、再生中の曲の Spotify のアートワークの取得だけです。サムネイルはメモリ上にだけ保持します。設定は UserDefaults（`com.ryuto.Shoji`）に保存します。
 
-ウィンドウの読み取りやデスクトップ間の移動に、macOS の非公開 API（SkyLight と `_AXUIElementGetWindow` など。4本指のジェスチャーには MultitouchSupport）を使っています。macOS のアップデートで動かなくなる可能性があり、Mac App Store では配布できません。詳しくは各リポジトリを参照してください。
+ウィンドウの読み取りやデスクトップ間の移動に、macOS の非公開 API（SkyLight と `_AXUIElementGetWindow` など。トラックパッドのジェスチャーには MultitouchSupport）を使っています。macOS のアップデートで動かなくなる可能性があり、Mac App Store では配布できません。詳しくは各リポジトリを参照してください。
 
 ## アンインストール
 

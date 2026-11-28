@@ -1,10 +1,32 @@
 # Shoji
 
-[日本語](README.ja.md)
+> [日本語](README.ja.md)
 
-A menu-bar app for macOS 26 and later that runs [GlassDock](https://github.com/Ryuto42/GlassDock), [ShelfTabs](https://github.com/Ryuto42/ShelfTabs) and [MissionView](https://github.com/Ryuto42/MissionView) together as one app — a Liquid Glass Dock, tabs and Windows-style snapping for any app, and a Mission Control replacement.
+<p align="center">
+  <img src="docs/images/og.png" alt="Shoji: the app icon with GlassDock, ShelfTabs and MissionView in one app" width="880">
+</p>
 
 ![The window overview with a split-view pair selected](docs/images/overview.jpg)
+
+Shoji is a menu-bar app for macOS 26 and later that runs [GlassDock](https://github.com/Ryuto42/GlassDock), [ShelfTabs](https://github.com/Ryuto42/ShelfTabs) and [MissionView](https://github.com/Ryuto42/MissionView) together as one app — a Liquid Glass Dock, tabs and Windows-style snapping for any app, and a Mission Control replacement.
+
+Beyond bundling the three, it adds what only works when they are combined: snap a window to one half and pick the window for the other, and the pair stays together in the overview and the Dock.
+
+| Split view | Resize together | Window overview |
+|:---:|:---:|:---:|
+| <img src="docs/images/split.gif" alt="Snapping a window and filling the other half from the picker" width="280"> | <img src="docs/images/divider.gif" alt="Dragging the divider between two snapped windows" width="280"> | <img src="docs/images/mc.gif" alt="Opening the overview" width="280"> |
+
+## Features
+
+- Snap a window to the left or right edge, then pick the window for the other half, like Windows Snap Assist
+- Drag the divider between two snapped windows to resize both, and the pair stays one tile in the overview and the Dock
+- Swipe up with the Mission Control fingers to see every window and desktop, with split pairs kept together
+- Merge the windows of any app into tabs by dragging one onto the top-left corner of another
+- A Liquid Glass Dock with 25 widgets and live window previews that show a split pair as one card
+
+Each feature is also available as its own app. Shoji adds one menu-bar icon and one settings window, and shares the order windows were minimized in, thumbnails, and which windows are popups between the Dock and the overview.
+
+If Shoji quits unexpectedly it starts again by itself, and after repeated crashes it starts in safe mode so the standard Dock and any windows hidden behind tabs are put back. While a standalone app is running, Shoji pauses the same feature so the two never fight over the Dock or windows.
 
 ## What's inside
 
@@ -12,7 +34,7 @@ A menu-bar app for macOS 26 and later that runs [GlassDock](https://github.com/R
 |---|---|---|
 | Dock | Liquid Glass Dock with 25 widgets, live window previews and an Option+Tab window switcher | [GlassDock](https://github.com/Ryuto42/GlassDock) |
 | Tabs and snapping | Group the windows of any app into tabs; snap windows to screen edges and corners | [ShelfTabs](https://github.com/Ryuto42/ShelfTabs) |
-| Window overview | Every window and desktop at a glance, opened with a four-finger swipe or Option+Tab | [MissionView](https://github.com/Ryuto42/MissionView) |
+| Window overview | Every window and desktop at a glance, opened with a swipe using the same fingers as Mission Control or Option+Tab | [MissionView](https://github.com/Ryuto42/MissionView) |
 
 Each feature is also available as its own app. Shoji adds one menu-bar icon, one settings window, and the integrations below.
 
@@ -30,7 +52,7 @@ Drag the edge between the two windows to resize both at once. The pair stays a p
 
 ### One overview for windows and desktops
 
-Swipe up with four fingers to see every window, grouped by app, with split-view pairs kept together. Hover a card for close, minimize and unsplit buttons; drop a card onto half of another card to split them; drag a window to a desktop at the top to move it. Holding a window at the top edge of the screen opens the overview with the window still in your hand.
+Swipe up with the same number of fingers as Mission Control to see every window, grouped by app, with split-view pairs kept together. Hover a card for close, minimize and unsplit buttons; drop a card onto half of another card to split them; drag a window to a desktop at the top to move it. Holding a window at the top edge of the screen opens the overview with the window still in your hand.
 
 ![Opening the overview](docs/images/mc.gif)
 
@@ -46,7 +68,7 @@ Drag a window onto the top-left corner of another window to merge them into tabs
 
 ![Merging two windows into tabs](docs/images/tabs.gif)
 
-Also shared between the Dock and the overview: the order windows were minimized in (newest first), thumbnails, and which windows are popups rather than real windows. A four-finger swipe down minimizes the window you are using — together with its split-view partner.
+Also shared between the Dock and the overview: the order windows were minimized in (newest first), thumbnails, and which windows are popups rather than real windows. A swipe down with the Mission Control fingers minimizes the window you are using — together with its split-view partner.
 
 ## Install
 
@@ -87,7 +109,7 @@ The Dock's window switcher and the overview both use Option+Tab, so only one of 
 
 Shoji has no analytics and sends nothing about you. Network access is limited to the Sparkle update check (GitHub), weather from [Open-Meteo](https://open-meteo.com) and place search through Apple's map service for the Weather widget, and Spotify artwork for the song that is playing. Thumbnails are kept in memory. Settings are stored in UserDefaults (`com.ryuto.Shoji`).
 
-Shoji uses private macOS APIs (SkyLight and `_AXUIElementGetWindow` to read and move windows across desktops, MultitouchSupport for the four-finger gestures). They may stop working after a macOS update, and the app cannot be distributed on the Mac App Store. See each repository for the full list.
+Shoji uses private macOS APIs (SkyLight and `_AXUIElementGetWindow` to read and move windows across desktops, MultitouchSupport for the trackpad gestures). They may stop working after a macOS update, and the app cannot be distributed on the Mac App Store. See each repository for the full list.
 
 ## Uninstall
 
