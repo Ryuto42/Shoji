@@ -4,11 +4,13 @@ import SwiftUI
 import GlassDockKit
 import MissionViewKit
 import ShelfTabsKit
+import ShojiSupport
 
 // GlassDock・ShelfTabs・MissionView の機能を 1 つのアプリで動かす。メニューバーのアイコンも 1 つにまとめる
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
+    private let loginMenuItem = NSMenuItem()
     // 動いている機能。単体アプリが動いている間は nil にして、その機能を単体アプリに譲る
     private var glassDock: GlassDockFeature?
     private var shelfTabs: ShelfTabsFeature?
@@ -24,9 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // 標準 Dock を隠したまま終了するか（ログアウト・再起動・システム終了、インストールし直すときの kill）
     private var keepSystemDockHidden = false
     private var safeMode = false
-
-    // ログイン時の起動。異常終了したら launchd が起動し直す（KeepAlive）。普通に終了したときは起動し直さない
-    private static let loginAgent = SMAppService.agent(plistName: "com.ryuto.Shoji.agent.plist")
 
     // 単体アプリのバンドル ID
     private static let dockID = "com.ryuto.GlassDock", tabsID = "com.ryuto.shelftabs", missionID = "com.ryuto.MissionView"
@@ -50,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: "shoji.loginItemConfigured") || SMAppService.mainApp.status == .enabled {
             try? SMAppService.mainApp.unregister()
-            try? Self.loginAgent.register()
+            LoginItem.set(true)
             defaults.set(true, forKey: "shoji.loginItemConfigured")
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { [weak self] _ in
@@ -78,6 +77,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         syncFeatures()
+        // 自分で開いたとき（ログイン時の自動起動・起動し直しを除く）は設定画面を出す。
+        // メニューバーの項目が Thaw などで隠れていても、設定と終了にたどり着けるように
+        let launchedByAgent = ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == "com.ryuto.Shoji.agent"
+        if !launchedByAgent, !CommandLine.arguments.contains("--relaunch") {
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.openSettings() } }
+        }
+    }
+
+    // 動いている Shoji をもう一度開いたとき（Finder・Spotlight・Launchpad から）も設定画面を出す
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !safeMode { openSettings() }
+        return false
     }
 
     private static func standaloneRunning(_ bundleID: String) -> Bool {
@@ -143,41 +154,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        let settingsItem = NSMenuItem(title: "設定…", action: #selector(openSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: loc("設定…"), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
         menu.addItem(.separator())
         section(menu, title: "Dock", items: glassDock?.menuItems())
-        section(menu, title: "タブ", items: shelfTabs?.menuItems())
-        section(menu, title: "ウィンドウ一覧", items: missionView?.menuItems())
-        let login = NSMenuItem(title: "ログイン時に起動", action: #selector(toggleLoginItem(_:)), keyEquivalent: "")
-        login.target = self
-        login.state = Self.loginAgent.status == .enabled ? .on : .off
-        menu.addItem(login)
+        section(menu, title: loc("タブ"), items: shelfTabs?.menuItems())
+        section(menu, title: loc("ウィンドウ一覧"), items: missionView?.menuItems())
+        loginMenuItem.title = loc("ログイン時に起動")
+        loginMenuItem.action = #selector(toggleLoginItem(_:))
+        loginMenuItem.target = self
+        menu.addItem(loginMenuItem)
+        menu.delegate = self
         if UpdateController.isConfigured {
-            menu.addItem(withTitle: "アップデートを確認…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+            menu.addItem(withTitle: loc("アップデートを確認…"), action: #selector(checkForUpdates), keyEquivalent: "").target = self
         }
-        menu.addItem(withTitle: "Shoji を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: loc("診断情報をコピー"), action: #selector(copyDiagnostics), keyEquivalent: "").target = self
+        menu.addItem(withTitle: loc("Shoji を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
 
     // 3つの機能の設定を GlassDock の設定ウィンドウにまとめ、ページどうしを行き来できるようにする
     private func connectSettings() {
         guard let glassDock else { return }
-        let features: [(String, Bool)] = [("Dock", true), ("タブ", shelfTabs != nil), ("ウィンドウ一覧", missionView != nil)]
-        var panes = [HostSettingsPane(id: "shoji", title: "一般", symbol: "square.grid.2x2.fill", color: .gray, section: "Shoji") {
+        let features: [(String, Bool)] = [("Dock", true), (loc("タブ"), shelfTabs != nil), (loc("ウィンドウ一覧"), missionView != nil)]
+        var panes = [HostSettingsPane(id: "shoji", title: loc("一般"), symbol: "square.grid.2x2.fill", color: .gray, section: "Shoji") {
             ShojiGeneralPane(features: features)
         }]
         if let shelfTabs {
             panes += shelfTabs.settingsPages().map { p in
-                HostSettingsPane(id: p.id, title: p.title, symbol: p.symbol, color: .teal, section: "タブ", wrapsInScroll: false) { p.view }
+                HostSettingsPane(id: p.id, title: p.title, symbol: p.symbol, color: .teal, section: loc("タブ"), wrapsInScroll: false) { p.view }
             }
             shelfTabs.presentSettings = { [weak glassDock] in glassDock?.openSettingsPane("shelfTabs.general") }
             shelfTabs.openDockSettings = { [weak glassDock] in glassDock?.openSettingsPane("general") }
         }
         if missionView != nil {
-            panes.append(HostSettingsPane(id: "missionView", title: "ウィンドウ一覧", symbol: "rectangle.3.group.fill", color: .indigo,
-                                          section: "ウィンドウ一覧") { MissionViewPane(glassDock: glassDock) })
+            panes.append(HostSettingsPane(id: "missionView", title: loc("ウィンドウ一覧"), symbol: "rectangle.3.group.fill", color: .indigo,
+                                          section: loc("ウィンドウ一覧")) { MissionViewPane(glassDock: glassDock) })
             // Option+Tab は片方だけが動くようにする（両方オンなら、これまで使っていたウィンドウ一覧を優先）
             let mv = MissionViewSettings.shared
             if mv.optionTab { glassDock.windowSwitcherEnabled = false }
@@ -222,7 +235,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MissionViewHooks.lastMinimized = { SharedWindows.lastMinimized }
             MissionViewHooks.cachedThumbnail = { SharedWindows.cachedThumbnail($0) }
             MissionViewHooks.storeThumbnail = { SharedWindows.storeThumbnail($0, for: $1) }
-            SharedWindows.onMinimizeChange = { [weak missionView] pid, id, on in
+            SharedWindows.onMinimizeChange = { [weak missionView, weak shelfTabs = self.shelfTabs] pid, id, on in
+                // タブへまとめる間だけの最小化を、分割表示の組の最小化・復元として扱わない
+                if shelfTabs?.isMinimizedForMerge(id) == true { return }
                 missionView?.windowMinimizeChanged(pid: pid, windowID: id, minimized: on)
             }
         }
@@ -248,12 +263,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shelfTabs?.openSettings()
     }
 
+    @objc private func copyDiagnostics() {
+        let running = [("Dock", glassDock != nil), (loc("タブ"), shelfTabs != nil), (loc("ウィンドウ一覧"), missionView != nil)]
+        let capabilities = MissionViewFeature.capabilitySummary
+        Task.detached {
+            let report = Diagnostics.report(running: running, capabilities: capabilities)
+            await MainActor.run {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(report, forType: .string)
+            }
+        }
+    }
+
     @objc private func checkForUpdates() { UpdateController.shared.checkForUpdates() }
 
     @objc private func toggleLoginItem(_ item: NSMenuItem) {
-        let service = Self.loginAgent
-        if service.status == .enabled { try? service.unregister() } else { try? service.register() }
-        item.state = service.status == .enabled ? .on : .off
+        LoginItem.set(!LoginItem.isEnabled)
+        if LoginItem.needsApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+
+    // 設定画面でも切り替えられるので、開くたびに今の状態を反映する
+    func menuWillOpen(_ menu: NSMenu) {
+        loginMenuItem.state = LoginItem.isEnabled ? .on : .off
     }
 
     // メニューから Shoji を終了したら、標準 Dock を元に戻して Shoji がないときと同じ動作にする。
@@ -280,11 +311,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         GlassDockFeature.restoreSystemDock()
         ShelfTabsFeature.recoverParkedWindows()
         let menu = NSMenu()
-        menu.addItem(withTitle: "安全モードで起動しています", action: nil, keyEquivalent: "").isEnabled = false
-        menu.addItem(withTitle: "続けて異常終了したため、機能を止めて標準の動作に戻しました", action: nil, keyEquivalent: "").isEnabled = false
+        menu.addItem(withTitle: loc("安全モードで起動しています"), action: nil, keyEquivalent: "").isEnabled = false
+        menu.addItem(withTitle: loc("続けて異常終了したため、機能を止めて標準の動作に戻しました"), action: nil, keyEquivalent: "").isEnabled = false
         menu.addItem(.separator())
-        menu.addItem(withTitle: "通常どおり起動し直す", action: #selector(relaunchNormally), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Shoji を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: loc("通常どおり起動し直す"), action: #selector(relaunchNormally), keyEquivalent: "").target = self
+        menu.addItem(withTitle: loc("Shoji を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
     }
 
@@ -311,9 +342,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 menu.addItem(item)
             }
         } else {
-            menu.addItem(withTitle: "単体アプリが動作中のため停止中", action: nil, keyEquivalent: "").isEnabled = false
+            menu.addItem(withTitle: loc("単体アプリが動作中のため停止中"), action: nil, keyEquivalent: "").isEnabled = false
             // 単体アプリもログイン時に起動する設定だと、毎回こちらが止まるため
-            menu.addItem(withTitle: "単体アプリを終了すると Shoji で動きます", action: nil, keyEquivalent: "").isEnabled = false
+            menu.addItem(withTitle: loc("単体アプリを終了すると Shoji で動きます"), action: nil, keyEquivalent: "").isEnabled = false
         }
         menu.addItem(.separator())
     }
@@ -357,24 +388,4 @@ MainActor.assumeIsolated {
     app.delegate = delegate
     app.setActivationPolicy(.accessory)
     app.run()
-}
-
-// 起動したまま落ちたかを覚えておき、3 分以内に 3 回落ちたら安全モードで起動する
-enum LaunchGuard {
-    private static let runningKey = "shoji.running", crashesKey = "shoji.recentCrashes"
-
-    static func begin() -> Bool {
-        let d = UserDefaults.standard
-        let now = Date().timeIntervalSince1970
-        var crashes = (d.array(forKey: crashesKey) as? [Double] ?? []).filter { now - $0 < 180 }
-        if d.bool(forKey: runningKey) { crashes.append(now) }
-        let safe = crashes.count >= 3
-        d.set(safe ? [] : crashes, forKey: crashesKey)
-        d.set(true, forKey: runningKey)
-        return safe
-    }
-
-    static func end() {
-        UserDefaults.standard.set(false, forKey: runningKey)
-    }
 }

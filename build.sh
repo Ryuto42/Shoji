@@ -40,10 +40,29 @@ ditto Resources/ja.lproj "$APP/Contents/Resources/ja.lproj"
 # 各機能の文言。Localizable.strings 同士がぶつからないよう、機能名のテーブルとして入れる
 for lang in en ja; do
   mkdir -p "$APP/Contents/Resources/$lang.lproj"
-  for f in GlassDock ShelfTabs; do
-    cp "$(feature_dir $f)/Resources/$lang.lproj/Localizable.strings" "$APP/Contents/Resources/$lang.lproj/$f.strings"
+  for f in GlassDock ShelfTabs MissionView; do
+    src="$(feature_dir $f)/Resources/$lang.lproj/Localizable.strings"
+    # MissionView には日本語の訳がない（キーがそのまま日本語）
+    [[ -f "$src" ]] && cp "$src" "$APP/Contents/Resources/$lang.lproj/$f.strings"
   done
 done
+cp Resources/en.lproj/Shoji.strings "$APP/Contents/Resources/en.lproj/Shoji.strings"
+# SwiftUI の Text("…") などは既定のテーブル（Localizable）しか引かないので、各機能の訳をまとめたものも入れる。
+# キーが重なったら先の機能の訳を使う
+merged="$APP/Contents/Resources/en.lproj/Localizable.strings"
+python3 - "$merged" "$APP"/Contents/Resources/en.lproj/{GlassDock,ShelfTabs,MissionView}.strings <<'PY'
+import plistlib, subprocess, sys
+out, merged = sys.argv[1], {}
+for path in sys.argv[2:]:
+    try:
+        table = plistlib.loads(subprocess.run(["plutil", "-convert", "xml1", "-o", "-", path], check=True, capture_output=True).stdout)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        continue
+    for key, value in table.items():
+        merged.setdefault(key, value)
+with open(out, "wb") as f:
+    plistlib.dump(merged, f, fmt=plistlib.FMT_BINARY)
+PY
 
 PLIST="$APP/Contents/Info.plist"
 [[ -n "${VERSION:-}" ]] && /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PLIST"
