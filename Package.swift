@@ -9,7 +9,7 @@ import PackageDescription
 let releases = [
     "GlassDock": "1.1.1",
     "ShelfTabs": "0.2.1",
-    "MissionView": "0.2.0",
+    "MissionView": "0.3.0",
 ]
 
 func feature(_ name: String) -> Package.Dependency {
